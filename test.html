@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>2027 축복 카드 · 최재웅</title>
+<meta name="description" content="한 장 뽑으면 2027년 당신에게 내릴 축복이 나옵니다. 저장하고, 힘 빠진 사람에게 보내 주세요.">
+<meta property="og:title" content="2027 축복 카드 · 한 장 뽑아 보세요">
+<meta property="og:description" content="힘 빠진 모든 사람을 위해. 무작위 축복 한 장이 기다리고 있어요.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://paulnmark-dev.github.io/2027/">
+<meta property="og:image" content="https://paulnmark-dev.github.io/2027/og.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;900&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{--gold:#f5d27a;--ink:#0d1330;}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body,button{word-break:keep-all}
+  html,body{height:100%}
+  body{font-family:'Noto Sans KR',sans-serif;color:#fff;background:radial-gradient(120% 80% at 50% 0%,#2a2f6b 0%,#121640 45%,#070a1f 100%);min-height:100vh;display:flex;flex-direction:column;align-items:center;overflow-x:hidden}
+  .stars{position:fixed;inset:0;pointer-events:none;z-index:0}
+  .stars i{position:absolute;width:2px;height:2px;border-radius:50%;background:#fff;opacity:.7;animation:tw 3s infinite ease-in-out}
+  @keyframes tw{0%,100%{opacity:.15}50%{opacity:.9}}
+  header{position:relative;z-index:1;text-align:center;padding:28px 20px 8px}
+  header .y{font-family:'Noto Serif KR',serif;font-weight:900;font-size:15px;letter-spacing:.4em;color:var(--gold)}
+  header h1{font-family:'Noto Serif KR',serif;font-weight:900;font-size:28px;margin-top:6px}
+  header p{font-size:14px;opacity:.8;margin-top:8px;line-height:1.6}
+  .stage{position:relative;z-index:1;width:min(88vw,400px);aspect-ratio:4/5;perspective:1400px;margin:16px auto 8px}
+  .card{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .9s cubic-bezier(.2,.8,.2,1);cursor:pointer}
+  .card.flip{transform:rotateY(180deg)}
+  .face{position:absolute;inset:0;border-radius:22px;backface-visibility:hidden;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.5),0 0 0 1px rgba(245,210,122,.35) inset}
+  .back{background:linear-gradient(160deg,#1d2363,#0b0f2e);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px}
+  .back .seal{width:120px;height:120px;border-radius:50%;border:2px solid var(--gold);display:flex;align-items:center;justify-content:center;font-family:'Noto Serif KR',serif;font-weight:900;font-size:30px;color:var(--gold);box-shadow:0 0 40px rgba(245,210,122,.35);animation:pulse 2.2s infinite}
+  @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+  .back .tap{font-size:17px;font-weight:700}
+  .back .sub{font-size:13px;opacity:.7}
+  .front{transform:rotateY(180deg);background:#000}
+  .front canvas{display:none}
+  .front img{width:100%;height:100%;display:block}
+  .front .pose{position:absolute;left:22.222%;top:46.296%;width:55.556%;height:44.444%;opacity:0;transform-origin:50% 100%;pointer-events:none}
+  .front .pose.go{opacity:1;animation:pop .6s cubic-bezier(.3,1.6,.5,1) .55s both,hop .55s ease-in-out 1.15s 4 alternate}
+  @keyframes pop{0%{transform:scale(0) rotate(-20deg)}100%{transform:scale(1) rotate(0)}}
+  @keyframes hop{0%{transform:translateY(0) rotate(0)}100%{transform:translateY(-7%) rotate(3deg)}}
+  .btns{position:relative;z-index:1;display:none;flex-direction:column;gap:10px;width:min(88vw,400px);margin:10px auto}
+  .btns.show{display:flex}
+  .row{display:flex;gap:10px}
+  button{font-family:inherit;font-size:16px;font-weight:700;border:0;border-radius:14px;padding:15px 10px;flex:1;cursor:pointer}
+  .primary{background:var(--gold);color:var(--ink)}
+  .ghost{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.25)}
+  .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:rgba(0,0,0,.8);padding:10px 18px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .3s;z-index:9}
+  .toast.on{opacity:1}
+  footer{position:relative;z-index:1;font-size:12px;opacity:.6;text-align:center;padding:18px 20px 30px;line-height:1.7}
+  footer a{color:var(--gold);text-decoration:none}
+  .tip{font-size:12px;opacity:.7;text-align:center;line-height:1.6}
+</style>
+</head>
+<body>
+<div class="stars" id="stars"></div>
+<header>
+  <div class="y">2027</div>
+  <h1>축복 카드</h1>
+  <p>힘 빠진 모든 사람을 위해.<br>카드를 누르면 당신의 2027년 축복이 나와요.</p>
+</header>
+
+<div class="stage">
+  <div class="card" id="card" role="button" aria-label="카드 뒤집기">
+    <div class="face back">
+      <div class="seal">福</div>
+      <div class="tap">눌러서 축복 받기</div>
+      <div class="sub">한 장에 하나, 무작위로 나와요</div>
+    </div>
+    <div class="face front"><canvas id="cv" width="1080" height="1350"></canvas><img id="cimg" alt="2027 축복 카드"><img id="pose" class="pose" alt=""></div>
+  </div>
+</div>
+
+<div class="btns" id="btns">
+  <div class="row">
+    <button class="primary" id="share">공유하기</button>
+    <button class="ghost" id="save">이미지 저장</button>
+  </div>
+  <button class="ghost" id="again">한 장 더 뽑기 (친구 몫)</button>
+  <div class="tip">휴대폰에서는 이미지를 길게 눌러도 저장돼요.<br>인스타 스토리·카톡으로 힘 빠진 사람에게 보내 주세요.</div>
+</div>
+
+<footer>
+  최재웅 드림 · <a href="https://www.instagram.com/vision__paul/" target="_blank" rel="noopener">@vision__paul</a><br>
+  폴앤마크
+</footer>
+<div class="toast" id="toast"></div>
+
+<script>
+const POSE=["trophy","broom","muscle","heart","idea","stamp","cheer","sheep","run","wings","trophy","pouch","home","cheer","rocket","idea","broom","pouch","laugh","rocket","run","rocket","broom","heart","sheep","wings","pouch","sheep","cheer","home","idea","trophy","wings","heart","cheer","stamp","muscle","muscle","laugh","pouch","run","sheep","stamp","trophy","home","sheep"];
+const BLESSINGS = [
+  ["인정","2027년, 당신의 수고가\n드디어 인정받고\n칭찬이 쏟아질지어다!!!"],
+  ["관계","내년엔 주변의\n소시오패스가\n조용히 사라질지어다!!!"],
+  ["능력","당신의 능력이\n3배로 늘어날지어다!!!"],
+  ["사랑","애쓰지 않아도\n사랑받는 한 해가\n될지어다!!!"],
+  ["두뇌","당신의 두뇌가\nAI에 쩔지 않고\n더 반짝일지어다!!!"],
+  ["일","회의는 짧아지고\n성과는 길어질지어다!!!"],
+  ["리더","좋은 리더를 만나고\n스스로 좋은 리더가\n될지어다!!!"],
+  ["인정","당신을 알아봐 주는 사람이\n줄을 설지어다!!!"],
+  ["일","월요일 아침이\n기다려지는 한 해가\n될지어다!!!"],
+  ["마음","지친 마음에\n다시 힘이 차오를지어다!!!"],
+  ["진심","당신의 진심이\n결과로 증명될지어다!!!"],
+  ["재물","통장 잔고가\n마음만큼 넉넉해질지어다!!!"],
+  ["건강","잠은 푹, 일은 척척\n될지어다!!!"],
+  ["칭찬","칭찬 한마디에\n하루가 바뀌는 날이\n365일 이어질지어다!!!"],
+  ["이야기","당신의 이야기가\n누군가의 인생을\n바꿀지어다!!!"],
+  ["배움","배우는 즐거움이\n다시 살아날지어다!!!"],
+  ["관계","꼰대는 멀어지고\n귀인은 가까워질지어다!!!"],
+  ["기회","올해 놓친 기회가\n내년에 두 배로\n돌아올지어다!!!"],
+  ["팀","당신의 팀이\n당신 덕분에 웃을지어다!!!"],
+  ["꿈","얼마나 좋을까, 하던 일이\n진짜 이루어질지어다!!!"],
+  ["건강","건강이 체력이 되고\n체력이 실력이 될지어다!!!"],
+  ["꿈","미루던 꿈에\n첫걸음을 뗄지어다!!!"],
+  ["마음","걱정의 90%는\n그냥 지나갈지어다!!!"],
+  ["관계","당신 편이 되어 주는 사람이\n늘 곁에\n있을지어다!!!"],
+  ["인정","하는 일마다\n\"역시!\" 소리를 들을지어다!!!"],
+  ["마음","번아웃은 물러가고\n설렘이 돌아올지어다!!!"],
+  ["사랑","당신이 준 사랑이\n이자 붙어 돌아올지어다!!!"],
+  ["마음","무례한 사람 앞에서도\n흔들리지 않을지어다!!!"],
+  ["능력","당신의 실력이\n드디어 소문날지어다!!!"],
+  ["삶","퇴근길은 가볍고\n집은 따뜻할지어다!!!"],
+  ["지혜","질문 하나로 판을 바꾸는\n지혜가 생길지어다!!!"],
+  ["주인공","2027년의 주인공은\n바로 당신일지어다!!!"],
+  ["힘","힘 빠진 어깨에\n날개가 돋을지어다!!!"],
+  ["사랑","직원에게\n사랑받으려 애쓰지 않아도\n저절로 사랑받을지어다!!!"],
+  ["칭찬","오늘 들은 칭찬이\n1년 내내 메아리칠지어다!!!"],
+  ["능력","하기 싫던 일이\n제일 잘하는 일이\n될지어다!!!"],
+  ["힘","힘을 내야\n힘이 난다!!!"],
+  ["힘","나는\n힘이 난다!!!"],
+  ["웃음","웃어야\n웃을 일이 온다!!!"],
+  ["복","남의 복을 빌어야\n내 복이 굴러온다!!!"],
+  ["몸","뱃살은 빠지고\n통장은 살찐다!!!"],
+  ["운","안 될 일도\n나를 만나면 된다!!!"],
+  ["기분","오늘 내 기분은\n내가 결재한다!!!"],
+  ["체력","일단 일어나면\n반은 이긴 거다!!!"],
+  ["복","복이 길을 잃어도\n우리 집은 찾아온다!!!"],
+  ["칭찬","나는 잘했다!\n어제보다 잘했다!!!"]
+];
+
+// stars
+const st=document.getElementById('stars');
+for(let i=0;i<70;i++){const s=document.createElement('i');s.style.left=Math.random()*100+'%';s.style.top=Math.random()*100+'%';s.style.animationDelay=(Math.random()*3)+'s';const z=Math.random()<.2?3:2;s.style.width=s.style.height=z+'px';st.appendChild(s);}
+
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const card=document.getElementById('card'),btns=document.getElementById('btns');
+let current=-1, lastBlob=null;
+
+function pick(){let i;do{i=Math.floor(Math.random()*BLESSINGS.length)}while(i===current&&BLESSINGS.length>1);return i;}
+
+function wrapLines(text,maxW,font){
+  ctx.font=font;const out=[];
+  for(const para of text.split('\n')){
+    let line='';
+    for(const w of para.split(' ')){const t=line?line+' '+w:w;if(ctx.measureText(t).width>maxW&&line){out.push(line);line=w;}else line=t;}
+    out.push(line);
+  }
+  return out;
+}
+
+function draw(i,st){
+  const W=1080,H=1350;const [tag,text]=BLESSINGS[i];
+  // background
+  const g=ctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,'#141a52');g.addColorStop(.55,'#2b2a6e');g.addColorStop(.85,'#a2547a');g.addColorStop(1,'#f0a868');
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  // stars (seeded by i)
+  let seed=i*9301+49297;const rnd=()=>{seed=(seed*9301+49297)%233280;return seed/233280;};
+  for(let k=0;k<90;k++){ctx.globalAlpha=.3+rnd()*.6;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(rnd()*W,rnd()*H*.7,1+rnd()*2.4,0,Math.PI*2);ctx.fill();}
+  ctx.globalAlpha=1;
+  // glow
+  const rg=ctx.createRadialGradient(W/2,H*.32,50,W/2,H*.32,520);
+  rg.addColorStop(0,'rgba(245,210,122,.28)');rg.addColorStop(1,'rgba(245,210,122,0)');
+  ctx.fillStyle=rg;ctx.fillRect(0,0,W,H);
+  // border
+  ctx.strokeStyle='rgba(245,210,122,.75)';ctx.lineWidth=4;ctx.strokeRect(44,44,W-88,H-88);
+  ctx.strokeStyle='rgba(245,210,122,.35)';ctx.lineWidth=2;ctx.strokeRect(60,60,W-120,H-120);
+  // header
+  ctx.textAlign='center';ctx.fillStyle='#f5d27a';
+  ctx.font='900 44px "Noto Serif KR"';ctx.fillText('2 0 2 7   축 복 카 드',W/2,170);
+  ctx.font='700 30px "Noto Sans KR"';ctx.fillStyle='rgba(255,255,255,.75)';
+  ctx.fillText('No. '+String(i+1).padStart(2,'0')+'  ·  '+tag,W/2,225);
+  // blessing text
+  let size=86,lines;
+  const manual=text.split('\n').length;for(;size>=50;size-=2){lines=wrapLines(text,W-200,'900 '+size+'px "Noto Serif KR"');if(lines.length===manual&&lines.length*size*1.38<470)break;}
+  const lh=size*1.38;const total=lines.length*lh;let y=430-total/2+size*.85;
+  ctx.font='900 '+size+'px "Noto Serif KR"';ctx.fillStyle='#fff';
+  ctx.shadowColor='rgba(0,0,0,.45)';ctx.shadowBlur=18;
+  for(const l of lines){ctx.fillText(l,W/2,y);y+=lh;}
+  ctx.shadowBlur=0;
+  // character
+  if(st){ctx.drawImage(st,240,625,600,600);}
+  // footer
+  ctx.font='700 30px "Noto Sans KR"';ctx.fillStyle='rgba(13,19,48,.9)';
+  ctx.fillText('최재웅 드림  ·  @vision__paul  #2027축복카드',W/2,1262);
+}
+
+const poseCache={};
+function getPose(n){if(!n)return Promise.resolve(null);return poseCache[n]||(poseCache[n]=new Promise(r=>{const im=new Image();im.onload=()=>r(im);im.onerror=()=>r(null);im.src='p_'+n+'.webp';}));}
+window.addEventListener('load',()=>setTimeout(()=>[...new Set(POSE)].forEach(getPose),800));
+
+// 한글 글꼴을 다 받은 뒤에 그린다 (안 그러면 휴대폰에서 글씨가 섞여 깨져 보임)
+let fontsReady;
+function loadFonts(){
+  if(!fontsReady){
+    const all=BLESSINGS.map(b=>b[0]+b[1]).join('')+'2027 축복카드 최재웅 드림 No.0123456789 @vision__paul #·';
+    const want=['900 60px "Noto Serif KR"','700 30px "Noto Sans KR"','500 30px "Noto Serif KR"'].map(f=>document.fonts.load(f,all));
+    fontsReady=Promise.race([Promise.all(want).catch(()=>{}),new Promise(r=>setTimeout(r,4000))]);
+  }
+  return fontsReady;
+}
+loadFonts();
+
+async function reveal(){
+  await loadFonts();
+  current=pick();const st=await getPose(POSE[current]);
+  const im=document.getElementById('cimg'),pz=document.getElementById('pose');
+  draw(current,null);const plain=cv.toDataURL('image/png');
+  draw(current,st);const full=cv.toDataURL('image/png');lastBlob=null;cv.toBlob(b=>{lastBlob=b;},'image/png');
+  clearTimeout(window.__sw);pz.classList.remove('go');
+  if(st){im.src=plain;pz.src=st.src;void pz.offsetWidth;pz.classList.add('go');window.__sw=setTimeout(()=>{im.src=full;pz.classList.remove('go');},3400);}else im.src=full;
+  card.classList.add('flip');setTimeout(()=>btns.classList.add('show'),600);
+}
+card.addEventListener('click',()=>{if(!card.classList.contains('flip'))reveal();});
+
+document.getElementById('again').onclick=()=>{
+  card.classList.remove('flip');btns.classList.remove('show');
+  setTimeout(reveal,700);
+};
+
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),2200);}
+
+function getBlob(){return new Promise(r=>lastBlob?r(lastBlob):cv.toBlob(b=>{lastBlob=b;r(b)},'image/png'));}
+
+document.getElementById('save').onclick=async()=>{
+  const b=await getBlob();const a=document.createElement('a');
+  a.href=URL.createObjectURL(b);a.download='2027_축복카드_'+(current+1)+'.png';a.click();
+  toast('이미지를 저장했어요');
+};
+
+document.getElementById('share').onclick=async()=>{
+  const b=await getBlob();const url=location.href.split('#')[0].split('?')[0];
+  const text='2027년 나한테 내린 축복이야. 너도 한 장 뽑아 봐!';
+  const file=new File([b],'2027_축복카드.png',{type:'image/png'});
+  try{
+    if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],text:text+' '+url});return;}
+    if(navigator.share){await navigator.share({title:'2027 축복 카드',text,url});return;}
+  }catch(e){if(e.name==='AbortError')return;}
+  try{await navigator.clipboard.writeText(text+' '+url);toast('링크를 복사했어요. 붙여 넣어 보내 주세요');}
+  catch(e){toast('이미지 저장 후 직접 보내 주세요');}
+};
+</script>
+</body>
+</html>
