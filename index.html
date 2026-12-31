@@ -16,6 +16,7 @@
 <style>
   :root{--gold:#f5d27a;--ink:#0d1330;}
   *{box-sizing:border-box;margin:0;padding:0}
+  body,button{word-break:keep-all}
   html,body{height:100%}
   body{font-family:'Noto Sans KR',sans-serif;color:#fff;background:radial-gradient(120% 80% at 50% 0%,#2a2f6b 0%,#121640 45%,#070a1f 100%);min-height:100vh;display:flex;flex-direction:column;align-items:center;overflow-x:hidden}
   .stars{position:fixed;inset:0;pointer-events:none;z-index:0}
@@ -35,7 +36,8 @@
   .back .tap{font-size:17px;font-weight:700}
   .back .sub{font-size:13px;opacity:.7}
   .front{transform:rotateY(180deg);background:#000}
-  .front canvas{width:100%;height:100%;display:block}
+  .front canvas{display:none}
+  .front img{width:100%;height:100%;display:block}
   .btns{position:relative;z-index:1;display:none;flex-direction:column;gap:10px;width:min(88vw,400px);margin:10px auto}
   .btns.show{display:flex}
   .row{display:flex;gap:10px}
@@ -64,7 +66,7 @@
       <div class="tap">눌러서 축복 받기</div>
       <div class="sub">한 장에 하나, 무작위로 나와요</div>
     </div>
-    <div class="face front"><canvas id="cv" width="1080" height="1350"></canvas></div>
+    <div class="face front"><canvas id="cv" width="1080" height="1350"></canvas><img id="cimg" alt="2027 축복 카드"></div>
   </div>
 </div>
 
@@ -120,17 +122,7 @@ const BLESSINGS = [
   ["힘","힘 빠진 어깨에\n날개가 돋을지어다!!!"],
   ["사랑","직원에게\n사랑받으려 애쓰지 않아도\n저절로 사랑받을지어다!!!"],
   ["칭찬","오늘 들은 칭찬이\n1년 내내 메아리칠지어다!!!"],
-  ["능력","하기 싫던 일이\n제일 잘하는 일이\n될지어다!!!"],
-  ["힘","힘을 내야\n힘이 난다!!!"],
-  ["힘","나는\n힘이 난다!!!"],
-  ["웃음","웃어야\n웃을 일이 온다!!!"],
-  ["복","남의 복을 빌어야\n내 복이 굴러온다!!!"],
-  ["몸","뱃살은 빠지고\n통장은 살찐다!!!"],
-  ["운","안 될 일도\n나를 만나면 된다!!!"],
-  ["기분","오늘 내 기분은\n내가 결재한다!!!"],
-  ["체력","일단 일어나면\n반은 이긴 거다!!!"],
-  ["복","복이 길을 잃어도\n우리 집은 찾아온다!!!"],
-  ["칭찬","나는 잘했다!\n어제보다 잘했다!!!"]
+  ["능력","하기 싫던 일이\n제일 잘하는 일이\n될지어다!!!"]
 ];
 
 // stars
@@ -188,11 +180,24 @@ function draw(i){
   ctx.fillText('최재웅 드림',W/2,H-200);
   ctx.font='700 28px "Noto Sans KR"';ctx.fillStyle='rgba(13,19,48,.85)';
   ctx.fillText('@vision__paul   #2027축복카드',W/2,H-140);
-  cv.toBlob(b=>{lastBlob=b;},'image/png');
+  document.getElementById('cimg').src=cv.toDataURL('image/png');
+  lastBlob=null;cv.toBlob(b=>{lastBlob=b;},'image/png');
 }
 
+// 한글 글꼴을 다 받은 뒤에 그린다 (안 그러면 휴대폰에서 글씨가 섞여 깨져 보임)
+let fontsReady;
+function loadFonts(){
+  if(!fontsReady){
+    const all=BLESSINGS.map(b=>b[0]+b[1]).join('')+'2027 축복카드 최재웅 드림 No.0123456789 @vision__paul #·';
+    const want=['900 60px "Noto Serif KR"','700 30px "Noto Sans KR"','500 30px "Noto Serif KR"'].map(f=>document.fonts.load(f,all));
+    fontsReady=Promise.race([Promise.all(want).catch(()=>{}),new Promise(r=>setTimeout(r,4000))]);
+  }
+  return fontsReady;
+}
+loadFonts();
+
 async function reveal(){
-  await document.fonts.load('900 60px "Noto Serif KR"');await document.fonts.load('700 30px "Noto Sans KR"');await document.fonts.load('500 30px "Noto Serif KR"');
+  await loadFonts();
   current=pick();draw(current);
   card.classList.add('flip');setTimeout(()=>btns.classList.add('show'),600);
 }
