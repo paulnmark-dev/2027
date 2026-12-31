@@ -38,6 +38,10 @@
   .front{transform:rotateY(180deg);background:#000}
   .front canvas{display:none}
   .front img{width:100%;height:100%;display:block}
+  .front .pose{position:absolute;left:22.222%;top:46.296%;width:55.556%;height:44.444%;opacity:0;transform-origin:50% 100%;pointer-events:none}
+  .front .pose.go{opacity:1;animation:pop .6s cubic-bezier(.3,1.6,.5,1) .55s both,hop .55s ease-in-out 1.15s 4 alternate}
+  @keyframes pop{0%{transform:scale(0) rotate(-20deg)}100%{transform:scale(1) rotate(0)}}
+  @keyframes hop{0%{transform:translateY(0) rotate(0)}100%{transform:translateY(-7%) rotate(3deg)}}
   .btns{position:relative;z-index:1;display:none;flex-direction:column;gap:10px;width:min(88vw,400px);margin:10px auto}
   .btns.show{display:flex}
   .row{display:flex;gap:10px}
@@ -66,7 +70,7 @@
       <div class="tap">눌러서 축복 받기</div>
       <div class="sub">한 장에 하나, 무작위로 나와요</div>
     </div>
-    <div class="face front"><canvas id="cv" width="1080" height="1350"></canvas><img id="cimg" alt="2027 축복 카드"></div>
+    <div class="face front"><canvas id="cv" width="1080" height="1350"></canvas><img id="cimg" alt="2027 축복 카드"><img id="pose" class="pose" alt=""></div>
   </div>
 </div>
 
@@ -86,6 +90,7 @@
 <div class="toast" id="toast"></div>
 
 <script>
+const POSE=["trophy","broom","muscle","heart","idea","stamp","cheer","sheep","run","wings","trophy","pouch","home","cheer","rocket","idea","broom","pouch","laugh","rocket","run","rocket","broom","heart","sheep","wings","pouch","sheep","cheer","home","idea","trophy","wings","heart","cheer","stamp","muscle","muscle","laugh","pouch","run","sheep","stamp","trophy","home","sheep"];
 const BLESSINGS = [
   ["인정","2027년, 당신의 수고가\n드디어 인정받고\n칭찬이 쏟아질지어다!!!"],
   ["관계","내년엔 주변의\n소시오패스가\n조용히 사라질지어다!!!"],
@@ -155,7 +160,7 @@ function wrapLines(text,maxW,font){
   return out;
 }
 
-function draw(i){
+function draw(i,st){
   const W=1080,H=1350;const [tag,text]=BLESSINGS[i];
   // background
   const g=ctx.createLinearGradient(0,0,0,H);
@@ -166,7 +171,7 @@ function draw(i){
   for(let k=0;k<90;k++){ctx.globalAlpha=.3+rnd()*.6;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(rnd()*W,rnd()*H*.7,1+rnd()*2.4,0,Math.PI*2);ctx.fill();}
   ctx.globalAlpha=1;
   // glow
-  const rg=ctx.createRadialGradient(W/2,H*.47,50,W/2,H*.47,560);
+  const rg=ctx.createRadialGradient(W/2,H*.32,50,W/2,H*.32,520);
   rg.addColorStop(0,'rgba(245,210,122,.28)');rg.addColorStop(1,'rgba(245,210,122,0)');
   ctx.fillStyle=rg;ctx.fillRect(0,0,W,H);
   // border
@@ -179,20 +184,22 @@ function draw(i){
   ctx.fillText('No. '+String(i+1).padStart(2,'0')+'  ·  '+tag,W/2,225);
   // blessing text
   let size=86,lines;
-  const manual=text.split('\n').length;for(;size>=50;size-=2){lines=wrapLines(text,W-200,'900 '+size+'px "Noto Serif KR"');if(lines.length===manual&&lines.length*size*1.45<640)break;}
-  const lh=size*1.45;const total=lines.length*lh;let y=H*.48-total/2+size*.85;
+  const manual=text.split('\n').length;for(;size>=50;size-=2){lines=wrapLines(text,W-200,'900 '+size+'px "Noto Serif KR"');if(lines.length===manual&&lines.length*size*1.38<470)break;}
+  const lh=size*1.38;const total=lines.length*lh;let y=430-total/2+size*.85;
   ctx.font='900 '+size+'px "Noto Serif KR"';ctx.fillStyle='#fff';
   ctx.shadowColor='rgba(0,0,0,.45)';ctx.shadowBlur=18;
   for(const l of lines){ctx.fillText(l,W/2,y);y+=lh;}
   ctx.shadowBlur=0;
+  // character
+  if(st){ctx.drawImage(st,240,625,600,600);}
   // footer
-  ctx.fillStyle='rgba(255,255,255,.92)';ctx.font='500 34px "Noto Serif KR"';
-  ctx.fillText('최재웅 드림',W/2,H-200);
-  ctx.font='700 28px "Noto Sans KR"';ctx.fillStyle='rgba(13,19,48,.85)';
-  ctx.fillText('@vision__paul   #2027축복카드',W/2,H-140);
-  document.getElementById('cimg').src=cv.toDataURL('image/png');
-  lastBlob=null;cv.toBlob(b=>{lastBlob=b;},'image/png');
+  ctx.font='700 30px "Noto Sans KR"';ctx.fillStyle='rgba(13,19,48,.9)';
+  ctx.fillText('최재웅 드림  ·  @vision__paul  #2027축복카드',W/2,1262);
 }
+
+const poseCache={};
+function getPose(n){if(!n)return Promise.resolve(null);return poseCache[n]||(poseCache[n]=new Promise(r=>{const im=new Image();im.onload=()=>r(im);im.onerror=()=>r(null);im.src='p_'+n+'.webp';}));}
+window.addEventListener('load',()=>setTimeout(()=>[...new Set(POSE)].forEach(getPose),800));
 
 // 한글 글꼴을 다 받은 뒤에 그린다 (안 그러면 휴대폰에서 글씨가 섞여 깨져 보임)
 let fontsReady;
@@ -208,7 +215,12 @@ loadFonts();
 
 async function reveal(){
   await loadFonts();
-  current=pick();draw(current);
+  current=pick();const st=await getPose(POSE[current]);
+  const im=document.getElementById('cimg'),pz=document.getElementById('pose');
+  draw(current,null);const plain=cv.toDataURL('image/png');
+  draw(current,st);const full=cv.toDataURL('image/png');lastBlob=null;cv.toBlob(b=>{lastBlob=b;},'image/png');
+  clearTimeout(window.__sw);pz.classList.remove('go');
+  if(st){im.src=plain;pz.src=st.src;void pz.offsetWidth;pz.classList.add('go');window.__sw=setTimeout(()=>{im.src=full;pz.classList.remove('go');},3400);}else im.src=full;
   card.classList.add('flip');setTimeout(()=>btns.classList.add('show'),600);
 }
 card.addEventListener('click',()=>{if(!card.classList.contains('flip'))reveal();});
